@@ -1,134 +1,204 @@
-import random
-import time
+class Product:
+    """
+    Класс, представляющий товар в магазине.
+    """
+    def __init__(self, name, price, quantity, category=None, discount=0):
+        """
+        Инициализация товара.
 
-statistics = []  
+        Args:
+            name (str): Название товара.
+            price (float): Цена товара.
+            quantity (int): Количество товара в наличии.
+            category (str, optional): Категория товара. Defaults to None.
+            discount (float, optional): Скидка на товар в процентах (0-100). Defaults to 0.
+        """
+        if not (0 <= discount <= 100):
+            raise ValueError("Скидка должна быть в диапазоне от 0 до 100.")
 
-def generate_hint(secret, guess):
-    """Возвращает подсказку: 'Горячо!', 'Тепло', 'Холодно' плюс 'больше' или 'меньше'."""
-    diff = abs(secret - guess)
+        self.name = name
+        self.price = price
+        self.quantity = quantity
+        self.category = category
+        self.discount = discount
 
-    if diff <= 5:
-        hint = "Горячо!"
-    elif diff <= 15:
-        hint = "Тепло"
-    else:
-        hint = "Холодно"
+    def get_discounted_price(self):
+        """
+        Вычисляет цену товара со скидкой.
 
-    if guess < secret:
-        hint += " Больше."
-    else:
-        hint += " Меньше."
+        Returns:
+            float: Цена товара со скидкой.
+        """
+        return self.price * (1 - self.discount / 100)
 
-    return hint
+    def __str__(self):
+        """
+        Возвращает строковое представление товара.
+        """
+        return f"{self.name} (Цена: {self.price}, Количество: {self.quantity}, Скидка: {self.discount}%)"
 
-def calculate_score(attempts, time_taken):
-    """Вычисляет очки: максимум 100, минус 10 за попытку, бонус за скорость."""
-    score = 100 - (attempts * 10)
-    if time_taken < 15: 
-        score += 20
 
-    return max(0, score)  
+class Customer:
+    """
+    Класс, представляющий покупателя.
+    """
+    def __init__(self, name, email, balance):
+        """
+        Инициализация покупателя.
 
-def play_game(difficulty="normal"):
-    """Основная логика игры."""
+        Args:
+            name (str): Имя покупателя.
+            email (str): Email покупателя.
+            balance (float): Баланс покупателя.
+        """
+        self.name = name
+        self.email = email
+        self.balance = balance
+        self.purchase_history = [] 
 
-    if difficulty == "easy":
-        min_num, max_num = 1, 50
-    elif difficulty == "hard":
-        min_num, max_num = 1, 200
-    else:  
-        min_num, max_num = 1, 100
+    def __str__(self):
+        """
+        Возвращает строковое представление покупателя.
+        """
+        return f"Имя: {self.name}, Email: {self.email}, Баланс: {self.balance}"
 
-    secret_number = random.randint(min_num, max_num)
-    attempts = 0
-    start_time = time.time()
+    def add_to_history(self, cart):
+         """
+         Добавляет информацию о покупке в историю.
+         """
+         self.purchase_history.append({
+             'products': [product.name for product in cart.items], 
+             'total_cost': cart.calculate_total()
+         })
 
-    print(f"Я загадал число от {min_num} до {max_num}.  Попробуй угадать!")
 
-    while True:
-        try:
-            guess = int(input("Твоя попытка: "))
-        except ValueError:
-            print("Пожалуйста, введи целое число.")
-            continue
+class Cart:
+    """
+    Класс, представляющий корзину покупок.
+    """
+    def __init__(self, customer):
+        """
+        Инициализация корзины.
 
-        attempts += 1
-        hint = generate_hint(secret_number, guess)
-        print(hint)
+        Args:
+            customer (Customer): Покупатель, которому принадлежит корзина.
+        """
+        self.customer = customer
+        self.items = {} 
 
-        if guess == secret_number:
-            end_time = time.time()
-            time_taken = end_time - start_time
-            score = calculate_score(attempts, time_taken)
-            print(f"Поздравляю! Ты угадал число {secret_number} за {attempts} попыток и {time_taken:.2f} секунд.")
-            print(f"Твой счет: {score} очков.")
-            statistics.append((score, attempts, time_taken)) 
-            return
+    def add_product(self, product, quantity=1):
+        """
+        Добавляет товар в корзину.
 
-def show_statistics():
-    """Показывает статистику игр."""
-
-    if not statistics:
-        print("Статистика пока отсутствует. Сыграйте хотя бы одну игру!")
-        return
-
-    print("Статистика игр:")
-    for i, (score, attempts, time_taken) in enumerate(statistics):
-        print(f"Игра {i+1}: Очки: {score}, Попытки: {attempts}, Время: {time_taken:.2f} секунд")
-
-    best_score = max(s[0] for s in statistics)
-    print(f"Лучший результат: {best_score} очков.")
-
-def computer_guess(difficulty="normal"):
-    """Режим, где пользователь загадывает, а компьютер отгадывает (бинарный поиск)."""
-
-    if difficulty == "easy":
-        min_num, max_num = 1, 50
-    elif difficulty == "hard":
-        min_num, max_num = 1, 200
-    else: 
-        min_num, max_num = 1, 100
-
-    print(f"Загадайте число от {min_num} до {max_num}. Я попробую его угадать.")
-    input("Нажмите Enter, когда будете готовы...")
-
-    low = min_num
-    high = max_num
-    attempts = 0
-
-    while low <= high:
-        attempts += 1
-        guess = (low + high) // 2
-        print(f"Моя попытка: {guess}")
-        feedback = input("Больше, меньше или угадал? (>, <, =): ")
-
-        if feedback == "=":
-            print(f"Я угадал! Число {guess} за {attempts} попыток.")
-            return
-        elif feedback == ">":
-            low = guess + 1
-        elif feedback == "<":
-            high = guess - 1
+        Args:
+            product (Product): Товар, который нужно добавить.
+            quantity (int, optional): Количество товара. Defaults to 1.
+        """
+        if product.quantity >= quantity:
+            if product in self.items:
+                self.items[product] += quantity
+            else:
+                self.items[product] = quantity
+            product.quantity -= quantity
+            print(f"Товар '{product.name}' добавлен в корзину. Осталось на складе: {product.quantity}")
         else:
-            print("Некорректный ввод. Используйте >, < или =.")
-while True:
-    print("\nМеню:")
-    print("1. Игра 'Угадай число' (вы угадываете)")
-    print("2. Игра 'Угадай число' (компьютер угадывает)")
-    print("3. Показать статистику")
-    print("4. Выход")
+            print(f"Недостаточно товара '{product.name}' на складе.")
 
-    choice = input("Выберите действие: ")
 
-    if choice == "1":
-        difficulty = input("Выберите сложность (easy, normal, hard): ")
-        play_game(difficulty)
-    elif choice == "2":
-        difficulty = input("Выберите сложность (easy, normal, hard): ")
-        computer_guess(difficulty)
-    elif choice == "3":
-        show_statistics()
-    elif choice == "4":
-        break
-    else:
-        print("Некорректный ввод.")
+    def remove_product(self, product, quantity=1):
+        """
+        Удаляет товар из корзины.
+
+        Args:
+            product (Product): Товар, который нужно удалить.
+            quantity (int, optional): Количество товара. Defaults to 1.
+        """
+        if product in self.items:
+            if self.items[product] > quantity:
+                self.items[product] -= quantity
+                product.quantity += quantity
+                print(f"Удалено {quantity} шт. товара '{product.name}' из корзины.  Возвращено на склад: {product.quantity}")
+            else:
+                product.quantity += self.items[product]
+                del self.items[product]
+                print(f"Товар '{product.name}' удален из корзины. Возвращено на склад: {product.quantity}")
+            return
+        print(f"Товар '{product.name}' не найден в корзине.")
+
+
+
+    def calculate_total(self):
+        """
+        Вычисляет общую стоимость товаров в корзине с учетом скидок.
+
+        Returns:
+            float: Общая стоимость.
+        """
+        total = 0
+        for product, quantity in self.items.items():
+            total += product.get_discounted_price() * quantity 
+        return total
+
+
+    def checkout(self):
+        """
+        Оформляет заказ. Проверяет баланс покупателя и списывает деньги.
+
+        Returns:
+            bool: True, если заказ успешно оформлен, False, если недостаточно средств.
+        """
+        total_cost = self.calculate_total()
+        if self.customer.balance >= total_cost:
+            self.customer.balance -= total_cost
+            self.customer.add_to_history(self)  
+            self.items = {} 
+            print("Заказ успешно оформлен.")
+            print(f"Остаток на балансе: {self.customer.balance}")
+            return True
+        else:
+            print("Недостаточно средств для оформления заказа.")
+            return False
+
+    def __str__(self):
+        """
+        Возвращает строковое представление корзины.
+        """
+        if not self.items:
+            return "Корзина пуста."
+        else:
+            cart_string = "Содержимое корзины:\n"
+            for product, quantity in self.items.items():
+                cart_string += f"- {product.name} (Кол-во: {quantity}, Цена со скидкой: {product.get_discounted_price():.2f})\n"
+            cart_string += f"Общая стоимость: {self.calculate_total():.2f}"
+            return cart_string
+
+
+if __name__ == '__main__':
+ 
+    product1 = Product("Футболка", 500, 10, discount=10)
+    product2 = Product("Джинсы", 1500, 5)
+    product3 = Product("Книга", 300, 20, category="Книги", discount=5)
+
+
+    customer1 = Customer("Иван", "ivan@example.com", 2000)
+
+
+    cart1 = Cart(customer1)
+
+    cart1.add_product(product1, 2)
+    cart1.add_product(product2)
+    cart1.add_product(product3, 3)
+
+    print(cart1)
+    cart1.checkout()
+
+
+    print(f"История покупок {customer1.name}: {customer1.purchase_history}")
+
+
+    cart1.add_product(product1, 15) 
+
+    cart1.add_product(product1, 1)
+    print(cart1)
+    cart1.remove_product(product1)
+    print(cart1)
